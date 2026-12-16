@@ -6,6 +6,17 @@ A glucose diary built with React, Express 5 and PostgreSQL. Track one reading pe
 
 [Monthly chart](screenshots/month.png) · [Mobile log](screenshots/mobile.png)
 
+## Project structure
+
+| Directory | Contents |
+| --- | --- |
+| frontend/ | React entry point, HTML, CSS, API client, components/ and tests/ |
+| backend/ | Express server, routes/, PostgreSQL connection, seed script, report cache, insights, reminders and tests/ |
+| shared/ | Dependency-free date, slot and validation rules used by both packages |
+| screenshots/ | Desktop and mobile previews |
+
+Each package owns its package.json, package-lock.json and node_modules. The root package only runs commands for convenience. Keep .env and the embedded data/ directory at the project root. Dependency folders, generated bundles and private data are ignored by Git.
+
 ## Run locally
 
 Use Node.js 24.2+ (tested with Node 26) and npm. From the project directory run
@@ -18,7 +29,18 @@ npm start
 
 Open http://127.0.0.1:3000 and sign in with **maya@example.test** and **DemoOnly42!** or create an account. Use synthetic data only. The seed creates 63 days of sample data ending today and skips an existing demo email. Stop the app before seeding embedded storage.
 
-Use `npm run dev` instead of `npm start` during development. Both build the React client and start Express, which serves the UI and JSON endpoints. Development mode restarts Node when server modules change. Run `npm run build` in another terminal and refresh after client changes. Only run one server per data directory.
+The root npm ci installs both packages. To install them independently instead, run npm ci in frontend and backend. Run all commands below from the project root.
+
+| Command | Purpose |
+| --- | --- |
+| `npm --prefix frontend run build` | Bundle React and copy the HTML into frontend/dist |
+| `npm --prefix backend start` | Serve the built UI and API on the same port |
+| `npm run dev` | Build the UI and start the server with Node watch mode |
+| `npm --prefix frontend run dev` | Watch React source and rebuild in a second terminal. Refresh the browser after edits |
+| `npm --prefix frontend test` | Run React Testing Library tests |
+| `npm --prefix backend test` | Run API and database tests |
+
+Only run one server per embedded data directory. The server uses PORT from .env if set.
 
 ## Run with Docker Compose
 

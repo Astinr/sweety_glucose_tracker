@@ -1,6 +1,6 @@
 import { Queue, Worker } from "bullmq";
 import Redis from "ioredis";
-import { today } from "./rules.js";
+import { today } from "../shared/rules.js";
 
 export const schedule = { pattern: "0 21 * * *", tz: "Asia/Kolkata" };
 const queueName = "sweety-reminders";

@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { PGlite } from "@electric-sql/pglite";
 
@@ -6,7 +7,7 @@ export async function connect(memory = false) {
     ? new PGlite()
     : process.env.DATABASE_URL
       ? new pg.Pool({ connectionString: process.env.DATABASE_URL })
-      : new PGlite("./data");
+      : new PGlite(fileURLToPath(new URL("../data", import.meta.url)));
   const query = async (sql, args = []) => (await db.query(sql, args)).rows;
   await query(`CREATE TABLE IF NOT EXISTS users (
     id serial PRIMARY KEY, name text NOT NULL, email text UNIQUE NOT NULL, hash text NOT NULL

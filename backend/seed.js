@@ -1,5 +1,5 @@
 import { connect } from "./db.js";
-import { today } from "./rules.js";
+import { today } from "../shared/rules.js";
 import bcrypt from "bcryptjs";
 const db = await connect();
 try {

@@ -1,12 +1,12 @@
 import test from "node:test";
-import { weekly, highlights } from "./insights.js";
+import { weekly, highlights } from "../insights.js";
 import { defaultRepeatStrategy } from "bullmq";
-import { logReminders, schedule } from "./reminders.js";
+import { logReminders, schedule } from "../reminders.js";
 import RedisMock from "ioredis-mock";
 import assert from "node:assert/strict";
-import { connect } from "./db.js";
-import { appFor } from "./server.js";
-import { range, validate, today } from "./rules.js";
+import { connect } from "../db.js";
+import { appFor } from "../server.js";
+import { range, validate, today } from "../../shared/rules.js";
 
 test("weekly comparison includes the selected day and handles missing days", () => {
   const day = "2024-03-02";

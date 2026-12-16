@@ -1,4 +1,4 @@
-import { slots } from "./rules.js";
+import { slots } from "../shared/rules.js";
 
 export function shift(day, delta) {
   return new Date(Date.parse(day) + delta * 86400000)

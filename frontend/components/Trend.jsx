@@ -10,7 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import { Download } from "lucide-react";
-import { slots } from "./rules";
+import { slots } from "../../shared/rules.js";
 
 const mean = (rows) =>
   rows.length ? rows.reduce((sum, r) => sum + r.value, 0) / rows.length : null;

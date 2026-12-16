@@ -1,16 +1,21 @@
-FROM node:24-bookworm-slim AS build
-WORKDIR /app
-COPY package.json package-lock.json ./
+FROM node:24-bookworm-slim AS client
+WORKDIR /app/frontend
+COPY frontend/package*.json ./
 RUN npm ci --include=dev
-COPY client.jsx ReadingForm.jsx Trend.jsx style.css rules.js ./
-RUN npm run build && npm prune --omit=dev
+COPY shared /app/shared
+COPY frontend ./
+RUN npm run build
 
 FROM node:24-bookworm-slim
-WORKDIR /app
+WORKDIR /app/backend
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/dist ./dist
-COPY package.json index.html server.js db.js rules.js seed.js reports.js reminders.js insights.js ./
+COPY backend/package*.json ./
+RUN npm ci --omit=dev
+COPY backend ./
+COPY shared /app/shared
+COPY --from=client /app/frontend/dist /app/frontend/dist
+WORKDIR /app
+COPY package.json ./
 USER node
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["node", "backend/server.js"]

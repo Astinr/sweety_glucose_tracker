@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { X } from "lucide-react";
-import { slots, validate } from "./rules";
+import { slots, validate } from "../../shared/rules.js";
 
 export default function ReadingForm({ item, close, done, api }) {
   const [error, fail] = useState("");

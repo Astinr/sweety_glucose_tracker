@@ -1,4 +1,6 @@
 import test from "node:test";
+import bcrypt from "bcryptjs";
+import { seedDemo } from "../seed.js";
 import { weekly, highlights } from "../insights.js";
 import { defaultRepeatStrategy } from "bullmq";
 import { logReminders, schedule } from "../reminders.js";
@@ -7,6 +9,26 @@ import assert from "node:assert/strict";
 import { connect } from "../db.js";
 import { appFor } from "../server.js";
 import { range, validate, today } from "../../shared/rules.js";
+
+test("demo seed creates a usable diary and preserves edits on rerun", async (t) => {
+  const db = await connect(true);
+  t.after(() => db.close());
+  const day = "2026-01-01";
+  assert.equal((await seedDemo(db, day)).added, 251);
+  const [user] = await db.query("SELECT id,hash FROM users WHERE email='maya@example.test'");
+  assert.ok(await bcrypt.compare("DemoOnly42!", user.hash));
+  const readings = () => db.query(
+    "SELECT id,slot,value,day=$2 AS current_day FROM readings WHERE owner=$1 ORDER BY day,slot",
+    [user.id, day],
+  );
+  const rows = await readings();
+  assert.equal(rows.length, 251);
+  assert.deepEqual(rows.filter(r => r.current_day).map(r => r.slot), [0,1,2]);
+  await db.query("UPDATE readings SET value=101 WHERE id=$1", [rows[0].id]);
+  const edited = await readings();
+  assert.equal((await seedDemo(db, day)).added, 0);
+  assert.deepEqual(await readings(), edited);
+});
 
 test("weekly comparison includes the selected day and handles missing days", () => {
   const day = "2024-03-02";

@@ -1,0 +1,59 @@
+services:
+  queue:
+    image: redis:7-alpine
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory-policy",
+        "noeviction",
+      ]
+    volumes:
+      - queue_data:/data
+  redis:
+    image: redis:7-alpine
+    command:
+      [
+        "redis-server",
+        "--save",
+        "",
+        "--appendonly",
+        "no",
+        "--maxmemory",
+        "64mb",
+        "--maxmemory-policy",
+        "allkeys-lru",
+      ]
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: sweety
+      POSTGRES_USER: sweety
+      POSTGRES_PASSWORD: ${SWEETY_DB_PASSWORD:-local_demo_only}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "sweety", "-d", "sweety"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+  app:
+    build: .
+    depends_on:
+      queue:
+        condition: service_started
+      redis:
+        condition: service_started
+      db:
+        condition: service_healthy
+    environment:
+      REDIS_URL: redis://redis:6379
+      QUEUE_REDIS_URL: redis://queue:6379
+      DATABASE_URL: "postgresql://sweety:${SWEETY_DB_PASSWORD:-local_demo_only}@db:5432/sweety"
+    ports:
+      - "127.0.0.1:${SWEETY_DOCKER_PORT:-3080}:3000"
+volumes:
+  queue_data:
+  postgres_data:

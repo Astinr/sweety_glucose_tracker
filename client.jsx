@@ -1,7 +1,21 @@
+import Trend from "./Trend";
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Users,
+  UserRound,
+  Mail,
+  ShieldCheck,
+  LockKeyhole,
+  Search,
+  ArrowRight,
+  ClipboardCheck,
+  Clock3,
+  RefreshCw,
   Droplet,
+  Eye,
+  EyeOff,
+  Sparkles,
   Plus,
   LogOut,
   Sunrise,
@@ -14,9 +28,9 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Layers,
-  X,
 } from "lucide-react";
-import { slots, today, validate, range } from "./rules";
+import { slots, today, range } from "./rules";
+import ReadingForm from "./ReadingForm";
 import "./style.css";
 
 const format = (d) =>
@@ -53,16 +67,92 @@ function Brand() {
     </strong>
   );
 }
+function LoginBackground() {
+  const trace =
+    "M0 100 H105 q12 0 20 -10 t20 0 t20 10 h24 l10 15 17 -80 19 113 15 -48 h20 q12 0 24 -16 t26 0 t22 16 H970 q14 0 23 -10 t20 0 t20 10 h27 l10 13 16 -72 18 102 16 -43 h20 q10 0 23 -16 t26 0 t23 16 H1400";
+  return (
+    <div className="login-art" aria-hidden="true">
+      <svg
+        className="heartbeat"
+        viewBox="0 0 1400 200"
+        preserveAspectRatio="none"
+      >
+        <path d={trace} />
+        <path className="signal" d={trace} pathLength="100" />
+      </svg>
+      <Plus className="symbol cross-one" />
+      <Droplet className="symbol drop-one" />
+      <Plus className="symbol cross-two" />
+      <Droplet className="symbol drop-two" />
+      <Plus className="symbol cross-three" />
+      <Plus className="symbol cross-four" />
+    </div>
+  );
+}
+function PasswordField({ signup, confirm = false }) {
+  const [visible, toggle] = useState(false);
+  const name = confirm ? "confirmPassword" : "password";
+  const action =
+    (visible ? "Hide " : "Show ") +
+    (confirm ? "confirmation password" : "password");
+  return (
+    <div className="password-field">
+      <label htmlFor={name}>
+        {confirm ? (
+          <ShieldCheck aria-hidden="true" />
+        ) : (
+          <LockKeyhole aria-hidden="true" />
+        )}
+        {confirm ? "Confirm password" : "Password"}
+      </label>
+      <div>
+        <input
+          id={name}
+          name={name}
+          type={visible ? "text" : "password"}
+          autoComplete={signup ? "new-password" : "current-password"}
+          spellCheck={false}
+          autoCapitalize="none"
+          required
+          minLength={confirm ? undefined : 8}
+          placeholder={
+            confirm
+              ? "Re-enter your password"
+              : signup
+                ? "At least 8 characters"
+                : "Enter your password"
+          }
+        />
+        <button
+          type="button"
+          aria-label={action}
+          title={action}
+          aria-controls={name}
+          onClick={() => toggle(!visible)}
+        >
+          {visible ? <EyeOff /> : <Eye />}
+        </button>
+      </div>
+    </div>
+  );
+}
 function Auth() {
   const [signup, switchMode] = useState(false),
     [error, fail] = useState("");
   async function submit(e) {
     e.preventDefault();
+    const { confirmPassword, ...credentials } = Object.fromEntries(
+      new FormData(e.currentTarget),
+    );
+    if (signup && confirmPassword !== credentials.password) {
+      e.currentTarget.elements.confirmPassword.focus();
+      return fail("Passwords do not match. Please re-enter your password.");
+    }
     try {
       const data = await api(
         signup ? "/register" : "/login",
         "POST",
-        Object.fromEntries(new FormData(e.target)),
+        credentials,
       );
       Object.assign(sessionStorage, data);
       location.reload();
@@ -72,29 +162,44 @@ function Auth() {
   }
   return (
     <article>
-      <form onSubmit={submit}>
+      <LoginBackground />
+      <form onSubmit={submit} onInput={() => fail("")}>
         <Brand />
-        <h1>{signup ? "Create account" : "Welcome back"}</h1>
+        <div>
+          <h1>{signup ? "Create account" : "Welcome back"}</h1>
+          <p className="auth-tagline">Track your glucose. Spot patterns over time.</p>
+        </div>
         {signup && (
-          <label>
-            Name
-            <input required name="name" />
-          </label>
+          <div className="auth-field">
+            <label htmlFor="full-name">
+              <UserRound aria-hidden="true" />
+              Full name
+            </label>
+            <input
+              id="full-name"
+              required
+              name="name"
+              autoComplete="name"
+              placeholder="Enter your full name"
+            />
+          </div>
         )}
-        <label>
-          Email
-          <input name="email" type="email" required />
-        </label>
-        <label>
-          Password
+        <div className="auth-field">
+          <label htmlFor="email">
+            <Mail aria-hidden="true" />
+            Email address
+          </label>
           <input
-            name="password"
-            type="password"
-            minLength={8}
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="email"
             required
-            placeholder="At least 8 characters"
+            placeholder="you@example.com"
           />
-        </label>
+        </div>
+        <PasswordField key={signup ? "new" : "current"} signup={signup} />
+        {signup && <PasswordField signup confirm />}
         <small role="alert">{error}</small>
         <button className="primary">
           {signup ? "Create account" : "Sign in"}
@@ -112,120 +217,278 @@ function Auth() {
     </article>
   );
 }
-function Editor({ item, close, done }) {
-  const [error, fail] = useState("");
-  async function save(e) {
-    e.preventDefault();
-    const { day, slot, value } = Object.fromEntries(new FormData(e.target));
-    const body = {
-      day,
-      slot: Number(slot),
-      value: value === "" ? null : Number(value),
+function DoctorDashboard() {
+  const [patients, setPatients] = useState(null),
+    [selected, select] = useState(null);
+  const [search, filter] = useState(""),
+    [error, fail] = useState(""),
+    [version, reload] = useState(0);
+  useEffect(() => {
+    let active = true;
+    api("/patients")
+      .then((list) => {
+        if (active) setPatients(list);
+      })
+      .catch((e) => {
+        if (active) fail(e.message);
+      });
+    return () => {
+      active = false;
     };
-    if (validate(body)) return fail(validate(body));
-    try {
-      await api(
-        item.id ? "/readings/" + item.id : "/readings",
-        item.id ? "PUT" : "POST",
-        body,
-      );
-      done(day);
-    } catch (err) {
-      fail(err.message);
-    }
+  }, [version]);
+  const list = patients ?? [];
+  const matches = list.filter((p) =>
+    (p.name + " #" + p.id).toLowerCase().includes(search.trim().toLowerCase()),
+  );
+  const patient = matches.find((p) => p.id === selected) ?? matches[0];
+  const recorded = list.reduce((n, p) => n + p.recorded, 0);
+  const total = list.length * 4;
+  function refresh() {
+    fail("");
+    setPatients(null);
+    reload((n) => n + 1);
+  }
+  function open(id) {
+    select(id);
+    requestAnimationFrame(() =>
+      document.getElementById("patient-report")?.focus(),
+    );
   }
   return (
-    <aside>
-      <form onSubmit={save} noValidate>
-        <div className="row">
-          <h2>{item.id ? "Edit" : "Add"} reading</h2>
-          <button type="button" aria-label="Close" onClick={close}>
-            <X />
-          </button>
+    <>
+      <main className="doctor">
+        <div className="row greeting">
+          <div>
+            <h1>Welcome, {sessionStorage.name}</h1>
+            <p>Patient overview · {format(today())}</p>
+          </div>
+          <div className="read-only">
+            <LockKeyhole /> Read only
+          </div>
         </div>
-        <label>
-          Date
-          <input name="day" type="date" defaultValue={item.day} />
-        </label>
-        <label>
-          Time slot
-          <select name="slot" defaultValue={item.slot}>
-            {slots.map((s, i) => (
-              <option key={s} value={i}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Glucose (mg/dl)
-          <input
-            autoFocus
-            name="value"
-            type="number"
-            defaultValue={item.value}
-            placeholder="Enter value"
-          />
-        </label>
-        <small role="alert">{error}</small>
-        <button className="primary">Save reading</button>
-      </form>
-    </aside>
+        {error ? (
+          <div>
+            <small role="alert">{error}</small>
+            <button onClick={refresh}>Retry</button>
+          </div>
+        ) : !patients ? (
+          <p>Loading patients…</p>
+        ) : !list.length ? (
+          <p>No patients assigned yet.</p>
+        ) : (
+          <>
+            <section className="census" aria-label="Today's overview">
+              {[
+                [Users, "Assigned patients", list.length],
+                [ClipboardCheck, "Readings today", recorded + " / " + total],
+                [Clock3, "Slots remaining", total - recorded],
+              ].map(([Icon, label, value]) => (
+                <div key={label}>
+                  <Icon />
+                  <div>
+                    {label}
+                    <b>{value}</b>
+                  </div>
+                </div>
+              ))}
+            </section>
+            <div className="row directory">
+              <h2>My patients</h2>
+              <div className="doctor-tools">
+                <label>
+                  <Search />
+                  <input
+                    type="search"
+                    aria-label="Search patients"
+                    placeholder="Search patients"
+                    value={search}
+                    onChange={(e) => filter(e.target.value)}
+                  />
+                </label>
+                <button
+                  title="Refresh patient data"
+                  aria-label="Refresh patient data"
+                  onClick={refresh}
+                >
+                  <RefreshCw />
+                </button>
+              </div>
+            </div>
+            <div className="patient-list">
+              {matches.map((p) => (
+                <button
+                  type="button"
+                  className="patient-card"
+                  key={p.id}
+                  aria-pressed={patient?.id === p.id}
+                  onClick={() => open(p.id)}
+                >
+                  <div className="identity">
+                    <div className="initials" aria-hidden="true">
+                      {p.name
+                        .trim()
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((n) => n[0])
+                        .join("")
+                        .toUpperCase()}
+                    </div>
+                    <b>{p.name}</b>
+                    <em>#{p.id}</em>
+                    <div className="view-report">
+                      View report <ArrowRight />
+                    </div>
+                  </div>
+                  <div className="row progress-title">
+                    Today’s readings<b>{p.recorded} / 4</b>
+                  </div>
+                  <div className="segments" aria-hidden="true">
+                    {[0, 1, 2, 3].map((i) => (
+                      <i key={i} className={i < p.recorded ? "filled" : ""} />
+                    ))}
+                  </div>
+                  <div className="latest">
+                    {p.day ? (
+                      <>
+                        <b>{p.value} mg/dl</b> · {slots[p.slot]} ·{" "}
+                        {p.day === today() ? "Today" : format(p.day)}
+                      </>
+                    ) : (
+                      "No readings yet"
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+            {!matches.length && (
+              <p role="status">No matching patients. Try another name or ID.</p>
+            )}
+            {patient && (
+              <h2 id="patient-report" tabIndex={-1}>
+                {patient.name} · Glucose report
+              </h2>
+            )}
+          </>
+        )}
+      </main>
+      {patient && !error && <Dashboard key={patient.id} patient={patient.id} />}
+    </>
   );
 }
-function Trend({ rows }) {
-  const days = [...new Set(rows.map((r) => r.day))];
-  const values = days.map((d) => mean(rows.filter((r) => r.day === d)));
-  const low = Math.min(...values) - 5,
-    high = Math.max(...values) + 5;
-  const x = (i) => 45 + (810 * i) / Math.max(days.length - 1, 1);
-  const y = (v) => 20 + (150 * (high - v)) / (high - low);
+
+function WeeklyInsights({ day, patient }) {
+  const [week, setWeek] = useState(null),
+    [summary, setSummary] = useState(null),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const path = "/insights?day=" + day + (patient ? "&patient=" + patient : "");
+  useEffect(() => {
+    let active = true;
+    api(path)
+      .then((data) => active && setWeek(data))
+      .catch((e) => active && setError(e.message));
+    return () => {
+      active = false;
+    };
+  }, [path]);
+  async function generate() {
+    setBusy(true);
+    setError("");
+    try {
+      setSummary(await api(path, "POST"));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!week) return error ? <small role="alert">{error}</small> : null;
+  if (!week.count) return null;
   return (
-    <section>
+    <section className="insights">
       <h2>
-        Daily averages <em>mg/dl</em>
+        <Sparkles /> Weekly insights
       </h2>
-      <svg
-        viewBox="0 0 900 210"
-        width="100%"
-        role="img"
-        aria-label="Daily average glucose by date"
-      >
-        {[low, (low + high) / 2, high].map((v) => (
-          <g key={v}>
-            <text y={y(v) + 4}>{v.toFixed(0)}</text>
-            <path stroke="#ddd" d={"M45 " + y(v) + "h820"} />
-          </g>
-        ))}
-        <polyline
-          fill="none"
-          stroke="#087565"
-          strokeWidth="3"
-          points={values.map((v, i) => x(i) + "," + y(v)).join(" ")}
-        />
-        {days.map((d, i) => (
-          <g key={d}>
-            <circle fill="#087565" cx={x(i)} cy={y(values[i])} r="5">
-              <title>
-                {format(d)} · {values[i].toFixed(1)}
-              </title>
-            </circle>
-            {i % Math.ceil(days.length / 8) === 0 && (
-              <text x={x(i)} y="200" textAnchor="middle">
-                {format(d).slice(0, -5)}
-              </text>
-            )}
-          </g>
-        ))}
-      </svg>
+      <p>
+        {format(week.days[0].date)} – {format(day)}
+      </p>
+      <div className="week-grid">
+        <div>
+          <h1>
+            {week.average} <em>mg/dl</em>
+          </h1>
+          <p>
+            {week.change === null
+              ? "No previous week to compare"
+              : week.change === 0
+                ? "Unchanged from the previous week"
+                : Math.abs(week.change) +
+                  "% " +
+                  (week.change > 0 ? "higher" : "lower") +
+                  " than the previous week"}
+          </p>
+          <b>{week.count} of 28 slots recorded</b>
+          <progress aria-label="Slots recorded" max="28" value={week.count} />
+        </div>
+        <div className="week-bars" aria-label="Daily averages in mg/dl">
+          {week.days.map((d) => (
+            <div
+              key={d.date}
+              title={format(d.date) + " · " + d.count + " readings"}
+            >
+              <b>{d.average ?? "–"}</b>
+              <div
+                style={{
+                  height:
+                    ((Number(d.average) /
+                      Math.max(...week.days.map((v) => Number(v.average)))) *
+                      64 || 2) + "px",
+                  opacity: d.average ? 1 : 0.18,
+                }}
+              />
+              {format(d.date).split(" ")[0]}
+            </div>
+          ))}
+        </div>
+      </div>
+      {!patient && (
+        <div className="summary" aria-live="polite">
+          {summary ? (
+            <>
+              <b>{summary.source}</b>
+              <p>{summary.text}</p>
+              {week.aiEnabled && summary.source === "Calculated summary" && (
+                <em>Local AI unavailable. Showing calculated figures.</em>
+              )}
+            </>
+          ) : (
+            <>
+              <button disabled={busy} onClick={generate}>
+                <Sparkles />
+                {busy
+                  ? "Preparing summary…"
+                  : week.aiEnabled
+                    ? "Generate AI highlights"
+                    : "Show weekly summary"}
+              </button>
+              <em>
+                {week.aiEnabled
+                  ? "Uses weekly statistics with your local Ollama model."
+                  : "Calculated from your recorded readings."}
+              </em>
+            </>
+          )}
+          {error && <small role="alert">{error}</small>}
+        </div>
+      )}
     </section>
   );
 }
-const mean = (rows) => rows.reduce((n, r) => n + r.value, 0) / rows.length;
-function Dashboard() {
+function Dashboard({ patient }) {
   const [day, date] = useState(today),
     [period, tab] = useState("daily"),
-    [rows, set] = useState(null);
+    [report, set] = useState(null);
+  const rows = report?.rows;
   const [item, edit] = useState(null),
     [version, refresh] = useState(0),
     [error, fail] = useState("");
@@ -233,13 +496,19 @@ function Dashboard() {
     let active = true;
     set(null);
     fail("");
-    api("/readings?day=" + day + "&period=" + period)
+    api(
+      "/reports?day=" +
+        day +
+        "&period=" +
+        period +
+        (patient ? "&patient=" + patient : ""),
+    )
       .then((data) => active && set(data))
       .catch((e) => active && fail(e.message));
     return () => {
       active = false;
     };
-  }, [day, period, version]);
+  }, [day, period, version, patient]);
   function done(d) {
     edit(null);
     date(d);
@@ -260,34 +529,23 @@ function Dashboard() {
       fail(e.message);
     }
   }
-  const daily = period === "daily",
-    values = rows?.map((r) => r.value) || [];
+  const daily = period === "daily";
   const free = slots.findIndex((_, i) => !rows?.some((r) => r.slot === i));
   return (
     <>
-      <header>
-        <div className="row">
-          <Brand />
+      <main>
+        {!patient && (
           <div className="row">
-            <b>{sessionStorage.name}</b>
-            <button onClick={() => api("/logout", "POST").finally(logout)}>
-              <LogOut />
-              Sign out
+            <h1>Glucose overview</h1>
+            <button
+              className="primary"
+              onClick={() => edit({ day, slot: daily && free >= 0 ? free : 0 })}
+            >
+              <Plus />
+              Add reading
             </button>
           </div>
-        </div>
-      </header>
-      <main>
-        <div className="row">
-          <h1>Glucose overview</h1>
-          <button
-            className="primary"
-            onClick={() => edit({ day, slot: daily && free >= 0 ? free : 0 })}
-          >
-            <Plus />
-            Add reading
-          </button>
-        </div>
+        )}
         <div className="row controls">
           <nav>
             {["Daily", "Month to date", "Previous month"].map((label, i) => {
@@ -324,16 +582,20 @@ function Dashboard() {
         ) : !rows.length ? (
           <section>
             <h2>No readings yet</h2>
-            <p>Add a reading or choose another date to see your report.</p>
+            <p>
+              {patient
+                ? "Choose another date to view this patient’s readings."
+                : "Add a reading or choose another date to see your report."}
+            </p>
           </section>
         ) : (
           <>
             <div className="stats">
               {[
-                ["Average", mean(rows).toFixed(1), Activity],
-                ["Highest", Math.max(...values), ArrowUpRight],
-                ["Lowest", Math.min(...values), ArrowDownRight],
-                ["Readings", rows.length, Layers],
+                ["Average", report.average, Activity],
+                ["Highest", report.highest, ArrowUpRight],
+                ["Lowest", report.lowest, ArrowDownRight],
+                ["Readings", report.count, Layers],
               ].map(([label, value, Icon], i) => (
                 <section key={label}>
                   <div className="row">
@@ -364,19 +626,25 @@ function Dashboard() {
                           <h3>
                             {row.value} <em>mg/dl</em>
                           </h3>
-                          <button
-                            aria-label={"Edit " + label}
-                            onClick={() => edit(row)}
-                          >
-                            <Pencil />
-                          </button>
-                          <button
-                            aria-label={"Delete " + label}
-                            onClick={() => remove(row)}
-                          >
-                            <Trash2 />
-                          </button>
+                          {!patient && (
+                            <>
+                              <button
+                                aria-label={"Edit " + label}
+                                onClick={() => edit(row)}
+                              >
+                                <Pencil />
+                              </button>
+                              <button
+                                aria-label={"Delete " + label}
+                                onClick={() => remove(row)}
+                              >
+                                <Trash2 />
+                              </button>
+                            </>
+                          )}
                         </>
+                      ) : patient ? (
+                        <em>No reading</em>
                       ) : (
                         <button onClick={() => edit({ day, slot: i })}>
                           <Plus />
@@ -388,15 +656,47 @@ function Dashboard() {
                 })}
               </section>
             ) : (
-              <Trend rows={rows} />
+              <Trend rows={rows} dates={range(day, period)} />
             )}
           </>
         )}
+        {daily && rows && (
+          <WeeklyInsights
+            patient={patient}
+            key={day + "-" + version}
+            day={day}
+          />
+        )}
       </main>
-      {item && <Editor item={item} close={() => edit(null)} done={done} />}
+      {item && (
+        <ReadingForm
+          api={api}
+          item={item}
+          close={() => edit(null)}
+          done={done}
+        />
+      )}
     </>
   );
 }
 createRoot(document.getElementById("root")).render(
-  sessionStorage.token ? <Dashboard /> : <Auth />,
+  sessionStorage.token ? (
+    <>
+      <header>
+        <div className="row">
+          <Brand />
+          <div className="row">
+            <b>{sessionStorage.name}</b>
+            <button onClick={() => api("/logout", "POST").finally(logout)}>
+              <LogOut />
+              Sign out
+            </button>
+          </div>
+        </div>
+      </header>
+      {sessionStorage.role === "doctor" ? <DoctorDashboard /> : <Dashboard />}
+    </>
+  ) : (
+    <Auth />
+  ),
 );

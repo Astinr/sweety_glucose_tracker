@@ -3,22 +3,35 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "npm run build && node --env-file-if-exists=.env --watch server.js",
     "build": "node node_modules/esbuild-wasm/bin/esbuild client.jsx --bundle --minify --outdir=dist",
     "start": "npm run build && node --env-file-if-exists=.env server.js",
     "seed": "node --env-file-if-exists=.env seed.js",
-    "test": "node --test tests.js"
+    "test": "node --test tests.js",
+    "test:frontend": "vitest run ReadingForm.test.jsx",
+    "test:all": "npm test && npm run test:frontend",
+    "reminders:now": "node --env-file-if-exists=.env reminders.js"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.10",
     "bcryptjs": "^3.0.2",
+    "bullmq": "^5.81.6",
     "express": "^5.1.0",
+    "ioredis": "^5.11.1",
     "lucide-react": "^0.525.0",
     "pg": "^8.16.0",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "esbuild-wasm": "^0.25.12",
-    "prettier": "^3.10.3"
+    "ioredis-mock": "^8.13.1",
+    "jsdom": "^26.1.0",
+    "prettier": "^3.10.3",
+    "vitest": "^3.2.7"
   }
 }
